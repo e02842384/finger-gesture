@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Outline
+import android.net.Uri
+import android.view.ViewOutlineProvider
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -79,6 +82,7 @@ class MainActivity : Activity() {
         dotsRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
         status.addView(dotsRow)
         root.addView(status)
+        root.addView(videoCard())
 
         // Setup (shown only when something is missing)
         setupBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -112,6 +116,49 @@ class MainActivity : Activity() {
         root.addView(g)
 
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    private var video: VideoView? = null
+    private var playIcon: TextView? = null
+
+    private fun videoCard(): LinearLayout {
+        val c = card()
+        c.addView(text("شرح طريقة التشغيل", 13f, GRAY))
+        val frame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(229), dp(440)).apply {
+                topMargin = dp(12); gravity = Gravity.CENTER_HORIZONTAL
+            }
+            background = shape(BLACK, 20, 1)
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
+            }
+        }
+        val vv = VideoView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+            setVideoURI(Uri.parse("android.resource://" + packageName + "/" + R.raw.tutorial))
+            setOnPreparedListener { seekTo(100) }
+        }
+        val icon = TextView(this).apply {
+            text = "▶"; textSize = 22f; setTextColor(BLACK); gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(W) }
+            layoutParams = FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)
+        }
+        vv.setOnCompletionListener { icon.visibility = View.VISIBLE }
+        val toggleVideo = View.OnClickListener {
+            if (vv.isPlaying) { vv.pause(); icon.visibility = View.VISIBLE }
+            else { vv.start(); icon.visibility = View.GONE }
+        }
+        frame.setOnClickListener(toggleVideo); vv.setOnClickListener(toggleVideo); icon.setOnClickListener(toggleVideo)
+        frame.addView(vv); frame.addView(icon)
+        c.addView(frame)
+        video = vv; playIcon = icon
+        return c
+    }
+
+    override fun onPause() {
+        super.onPause()
+        video?.let { if (it.isPlaying) { it.pause(); playIcon?.visibility = View.VISIBLE } }
     }
 
     private fun gestureRow(n: String, d: String) = LinearLayout(this).apply {
