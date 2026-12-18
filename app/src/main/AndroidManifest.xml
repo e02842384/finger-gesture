@@ -7,8 +7,9 @@
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:label="Finger Gesture"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

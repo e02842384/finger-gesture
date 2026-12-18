@@ -21,12 +21,14 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import java.util.concurrent.Executors
 
 class CameraService : LifecycleService() {
+    companion object { @Volatile var running = false }
     private var landmarker: HandLandmarker? = null
     private val exec = Executors.newSingleThreadExecutor()
     private lateinit var engine: GestureEngine
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("fg", "Finger Gesture", NotificationManager.IMPORTANCE_LOW))
         val n: Notification = Notification.Builder(this, "fg")
@@ -75,6 +77,7 @@ class CameraService : LifecycleService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        running = false
         landmarker?.close()
         exec.shutdown()
     }
