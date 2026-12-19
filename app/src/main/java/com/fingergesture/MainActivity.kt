@@ -4,7 +4,17 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.app.Dialog
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewOutlineProvider
+import android.view.Window
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
@@ -36,7 +46,14 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
         })
         head.addView(txt("Finger Gesture", 24f, C_W, true).apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) }
+        })
+        head.addView(TextView(this).apply {
+            text = "▶ شرح"; textSize = 14f; setTextColor(C_W); gravity = Gravity.CENTER
+            setTypeface(typeface, Typeface.BOLD)
+            background = shape(C_BLACK, 18, 1, C_W)
+            setPadding(dp(16), dp(9), dp(16), dp(9))
+            setOnClickListener { showTutorial() }
         })
         root.addView(head)
 
@@ -245,6 +262,77 @@ class MainActivity : Activity() {
             b.setOnClickListener { tpl = 1; style() }
             style(); body.addView(a); body.addView(b)
         }
+    }
+
+    // ---------------- tutorial video ----------------
+    private fun showTutorial() {
+        val d = Dialog(this)
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(C_BLACK); setPadding(dp(14), dp(18), dp(14), dp(14))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val dm = resources.displayMetrics
+        val hgt = (dm.heightPixels * 0.70).toInt()
+        val wid = minOf((hgt * 540f / 900f).toInt(), dm.widthPixels - dp(28))
+        val frame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(wid, (wid * 900f / 540f).toInt())
+            background = shape(C_BLACK, 20, 1)
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(20).toFloat()) }
+            }
+        }
+        val vv = VideoView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+            setVideoURI(Uri.parse("android.resource://" + packageName + "/" + R.raw.tutorial))
+        }
+        frame.addView(vv)
+        val seek = SeekBar(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            progressTintList = ColorStateList.valueOf(C_W); thumbTintList = ColorStateList.valueOf(C_W)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val playBtn = txt("⏸", 18f, C_BLACK, true).apply {
+            gravity = Gravity.CENTER; background = shape(C_W, 22)
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        }
+        val h = Handler(Looper.getMainLooper())
+        val tick = object : Runnable {
+            override fun run() {
+                if (vv.isPlaying) seek.progress = vv.currentPosition
+                h.postDelayed(this, 250)
+            }
+        }
+        vv.setOnPreparedListener { seek.max = vv.duration; vv.start(); playBtn.text = "⏸" }
+        vv.setOnCompletionListener { playBtn.text = "▶" }
+        fun toggleVideo() {
+            if (vv.isPlaying) { vv.pause(); playBtn.text = "▶" }
+            else { if (vv.currentPosition >= vv.duration - 300) vv.seekTo(0); vv.start(); playBtn.text = "⏸" }
+        }
+        playBtn.setOnClickListener { toggleVideo() }
+        frame.setOnClickListener { toggleVideo() }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) vv.seekTo(p) }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(wid, -2).apply { topMargin = dp(12) }
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        bar.addView(seek); bar.addView(playBtn)
+        col.addView(txt("شرح الاستخدام", 18f, C_W, true).apply { setPadding(0, 0, 0, dp(12)) })
+        col.addView(frame); col.addView(bar)
+        col.addView(btn("إغلاق") { d.dismiss() }.apply { layoutParams = lp(wid, -2, 14) })
+        d.setOnDismissListener { vv.stopPlayback(); h.removeCallbacks(tick) }
+        d.setContentView(col)
+        d.window?.setBackgroundDrawable(ColorDrawable(Color.BLACK))
+        d.show()
+        d.window?.setLayout(-1, -1)
+        h.post(tick)
     }
 
     // ---------------- common ----------------
