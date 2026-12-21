@@ -275,9 +275,9 @@ class MainActivity : Activity() {
         }
         val dm = resources.displayMetrics
         val hgt = (dm.heightPixels * 0.70).toInt()
-        val wid = minOf((hgt * 540f / 900f).toInt(), dm.widthPixels - dp(28))
+        val wid = minOf((hgt * 720f / 1280f).toInt(), dm.widthPixels - dp(28))
         val frame = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(wid, (wid * 900f / 540f).toInt())
+            layoutParams = LinearLayout.LayoutParams(wid, (wid * 1280f / 720f).toInt())
             background = shape(C_BLACK, 20, 1)
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
@@ -324,7 +324,7 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         bar.addView(seek); bar.addView(playBtn)
-        col.addView(txt("شرح الاستخدام", 18f, C_W, true).apply { setPadding(0, 0, 0, dp(12)) })
+        col.addView(txt("شرح استخدام البرنامج", 18f, C_W, true).apply { setPadding(0, 0, 0, dp(12)) })
         col.addView(frame); col.addView(bar)
         col.addView(btn("إغلاق") { d.dismiss() }.apply { layoutParams = lp(wid, -2, 14) })
         d.setOnDismissListener { vv.stopPlayback(); h.removeCallbacks(tick) }
